@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Send a Note</title>
+  <style>
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body {
+      margin: 0;
+      padding: 20px;
+      background: #f5f4f0;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+    }
+    .card {
+      width: 100%;
+      max-width: 420px;
+      background: #ffffff;
+      padding: 28px 24px;
+      border-radius: 14px;
+      box-shadow: 0 8px 28px rgba(0,0,0,0.06);
+    }
+    h2 { margin: 0 0 6px; font-size: 20px; color: #1a1a1a; }
+    .sub { margin: 0 0 20px; font-size: 13px; color: #666; line-height: 1.4; }
+    .post-badge {
+      display: inline-block;
+      background: #f0eee8;
+      color: #444;
+      font-size: 11px;
+      padding: 4px 10px;
+      border-radius: 20px;
+      margin-bottom: 16px;
+    }
+    label { display: block; font-size: 13px; font-weight: 600; color: #333; margin-bottom: 5px; }
+    .opt { font-weight: 400; color: #888; font-size: 12px; }
+    input, textarea {
+      width: 100%;
+      padding: 11px 12px;
+      border: 1px solid #ddd;
+      border-radius: 8px;
+      font-size: 14px;
+      margin-bottom: 14px;
+      outline: none;
+      transition: border 0.2s;
+    }
+    input:focus, textarea:focus { border-color: #111; }
+    textarea { resize: vertical; min-height: 95px; margin-bottom: 4px; }
+    .counter { text-align: right; font-size: 11px; color: #777; margin-bottom: 16px; }
+    button {
+      width: 100%;
+      padding: 13px;
+      background: #111;
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button:disabled { background: #777; cursor: not-allowed; }
+    .success {
+      display: none;
+      text-align: center;
+      padding: 20px 10px;
+    }
+    .success h3 { margin: 0 0 8px; color: #1b7e3c; font-size: 19px; }
+    .success p { margin: 0; color: #555; font-size: 14px; line-height: 1.5; }
+    .error-msg { color: #c62828; font-size: 13px; margin-top: 10px; display: none; text-align: center; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div id="formWrap">
+      <h2>Drop a Private Note</h2>
+      <p class="sub">Share your requirement, feedback, or query. Only our team can read this.</p>
+      <div id="postBadge" class="post-badge" style="display:none;"></div>
+
+      <form id="noteForm">
+        <label>Name *</label>
+        <input type="text" id="name" placeholder="Your name" maxlength="80" required />
+
+        <label>City <span class="opt">(Optional)</span></label>
+        <input type="text" id="city" placeholder="e.g. Surat, Pune, Jaipur" maxlength="60" />
+
+        <label>Mobile Number <span class="opt">(Optional)</span></label>
+        <input type="tel" id="phone" placeholder="10-digit WhatsApp number" maxlength="15" />
+
+        <label>Message *</label>
+        <textarea id="message" placeholder="Write your message here..." maxlength="300" required></textarea>
+        <div class="counter"><span id="charCount">0</span> / 300</div>
+
+        <button type="submit" id="submitBtn">Send Note</button>
+        <div class="error-msg" id="errorMsg">Something went wrong. Please try again.</div>
+      </form>
+    </div>
+
+    <div class="success" id="successWrap">
+      <h3>Thank you!</h3>
+      <p>Your message has been received privately. We appreciate you writing to us.</p>
+    </div>
+  </div>
+
+  <script>
+    // यहाँ अपना Google Apps Script का Web App URL पेस्ट करें
+    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbz1dWoj-PyvcY_RQ_Q9QlfUPkx4npRJay_hKaqxwCwWgc0k5D6gTQUZj9jzZqsDvgzH/exec";
+
+    const params = new URLSearchParams(window.location.search);
+    const postTag = params.get("post") || "general";
+
+    if (postTag !== "general") {
+      const badge = document.getElementById("postBadge");
+      badge.textContent = "Post: " + postTag;
+      badge.style.display = "inline-block";
+    }
+
+    const msgBox = document.getElementById("message");
+    const charCount = document.getElementById("charCount");
+    msgBox.addEventListener("input", () => {
+      charCount.textContent = msgBox.value.length;
+    });
+
+    document.getElementById("noteForm").addEventListener("submit", async function(e) {
+      e.preventDefault();
+      const btn = document.getElementById("submitBtn");
+      const err = document.getElementById("errorMsg");
+
+      btn.disabled = true;
+      btn.textContent = "Sending...";
+      err.style.display = "none";
+
+      const payload = {
+        post: postTag,
+        name: document.getElementById("name").value.trim(),
+        city: document.getElementById("city").value.trim(),
+        phone: document.getElementById("phone").value.trim(),
+        message: msgBox.value.trim()
+      };
+
+      try {
+        await fetch(SCRIPT_URL, {
+          method: "POST",
+          mode: "no-cors",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+
+        document.getElementById("formWrap").style.display = "none";
+        document.getElementById("successWrap").style.display = "block";
+      } catch (error) {
+        btn.disabled = false;
+        btn.textContent = "Send Note";
+        err.style.display = "block";
+      }
+    });
+  </script>
+</body>
+</html>
